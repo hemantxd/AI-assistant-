@@ -1,35 +1,87 @@
-from openai import OpenAI
-import os
-#pip install python-dotenv
-from dotenv import load_dotenv
 
-load_dotenv() # Load environment variables from .env file
+import json
+import os
+
+from openai import OpenAI
+from dotenv import load_dotenv
+from tools import TOOLS, FUNCTION_NAME_TO_FUNCTION_MAP
+
+load_dotenv()
 
 client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY")
 )
 
-#adding memory
-messages = []
+messages = [
+    {
+        "role": "system",
+        "content": "Act like a humble assistant and always answer concisely."
+    }
+]
 
 while True:
     user_input = input("You: ")
+
     if user_input.lower() in ["exit", "quit"]:
         break
 
-    messages.append({"role": "user", "content": user_input})
+    messages.append({
+        "role": "user",
+        "content": user_input
+    })
 
     response = client.chat.completions.create(
         model=os.getenv("MODEL"),
-        messages=messages
+        messages=messages,
+        tools=TOOLS
     )
 
-    messages.append({"role": "assistant", "content": response.choices[0].message.content})
+    msg = response.choices[0].message
 
-    print("Assistant:", response.choices[0].message.content)
-    print("role:", response.choices[0].message.role)
+    # Handle tool calls
+    while msg.tool_calls:
 
+        messages.append(msg)
 
+        for tool_call in msg.tool_calls:
 
-#llms are stateless, so we need to maintain the conversation history ourselves. We can do this by storing the messages in a list and passing it to the API with each request.
+            func_name = tool_call.function.name
+            func_args = json.loads(
+                tool_call.function.arguments or "{}"
+            )
+
+            print(f"Calling tool: {func_name}")
+
+            fn = FUNCTION_NAME_TO_FUNCTION_MAP.get(func_name)
+
+            if fn is None:
+                result = f"Function {func_name} not found"
+            else:
+                try:
+                    result = fn(**func_args)
+                except Exception as e:
+                    result = f"Tool error: {str(e)}"
+
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": str(result)
+            })
+
+        # Send tool results back to the LLM
+        response = client.chat.completions.create(
+            model=os.getenv("MODEL"),
+            messages=messages,
+            tools=TOOLS
+        )
+
+        msg = response.choices[0].message
+
+    # Save assistant response
+    messages.append({
+        "role": "assistant",
+        "content": msg.content or ""
+    })
+
+    print("Assistant:", msg.content)

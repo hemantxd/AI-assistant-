@@ -1,0 +1,70 @@
+import json
+
+from openai import OpenAI
+import os
+#pip install python-dotenv
+from dotenv import load_dotenv
+from tools import TOOLS, FUNCTION_NAME_TO_FUNCTION_MAP
+
+load_dotenv() # Load environment variables from .env file
+
+client = OpenAI(
+    base_url=os.getenv("BASE_URL"),
+    api_key=os.getenv("API_KEY")
+
+)
+
+#adding memory
+messages = []
+
+messages.append({"role": "system", "content": "Act like a humble assistant and always answer in a concise manner."})
+
+while True:
+    user_input = input("You: ")
+    if user_input.lower() in ["exit", "quit"]:
+        break
+
+    messages.append({"role": "user", "content": user_input})
+
+    response = client.chat.completions.create(
+        model=os.getenv("MODEL"),
+        messages=messages,
+        tools=TOOLS,
+    )
+
+    # messages.append({"role": "assistant", "content": response.choices[0].message.content})
+
+    msg = response.choices[0].message
+    if msg.tool_calls:
+        messages.append(msg)
+
+        for tool_call in msg.tool_calls:
+            func_name = tool_call.function.name
+            func_args = json.loads(tool_call.function.arguments or "{}")
+
+            fn = FUNCTION_NAME_TO_FUNCTION_MAP.get(func_name)
+            result = fn(**func_args)
+
+            messages.append({
+                "role": "tool",
+                "tool_id": tool_call.tool_id,
+                "content": str(result)
+                })
+
+    #2nd call to llm api
+    client.chat.completions.create(
+        model=os.getenv("MODEL"),
+        messages=messages,
+        tools=TOOLS,
+    )
+
+    msg = response.choices[0].message
+
+messages.append({"role": "assistant", "content": msg.content})
+
+print("Assistant:", response.choices[0].message.content)
+#print("role:", response.choices[0].message.role)
+
+
+
+#llms are stateless, so we need to maintain the conversation history ourselves. We can do this by storing the messages in a list and passing it to the API with each request.
