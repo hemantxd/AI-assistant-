@@ -37,6 +37,8 @@ while True:
         tools=TOOLS
     )
 
+    print("Assistant (raw):", str(response))
+
     msg = response.choices[0].message
 
     # Handle tool calls
