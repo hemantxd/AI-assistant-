@@ -16,7 +16,13 @@ client = OpenAI(
 messages = [
     {
         "role": "system",
-        "content": "Act like a humble assistant and always answer concisely."
+        "content": (
+            "Act like a humble assistant"
+            "Answer general questions, and if you don't know the answer, say 'I don't know'."
+            "Use a tool ONLY when the user asks for current time, the weather, or their city"
+            "Keep answer under 60 words"
+
+        )
     }
 ]
 
