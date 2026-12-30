@@ -56,7 +56,7 @@ It asks the model:
 
 `stream=True` tells the API to send the answer in small pieces. The loop prints each piece immediately, so the answer appears word-by-word or chunk-by-chunk.
 
-It also collects all pieces in `full_response`. The final result is printed twice at the end, which is just a learning experiment.
+It also collects all pieces in `full_response`. At the end, it prints the complete collected answer once.
 
 ### `streams_tools_test.py` — streaming plus tools experiment
 
@@ -81,8 +81,8 @@ It is an earlier version of a chat assistant with memory and tool calling. It is
 - It asks the model to use tools.
 - It runs tools and adds results to the conversation.
 - It makes a second API call after tool results.
-- It has a few incomplete or incorrect parts, such as using `tool_id` instead of the expected `tool_call_id`.
-- Its final assistant message append is outside the loop.
+- It only handles one tool-call round; it does not loop if the model asks for another tool after the first result.
+- It does not catch malformed JSON tool arguments.
 
 Because of these issues, `simple_ai_assistant.py` is the better reference file.
 

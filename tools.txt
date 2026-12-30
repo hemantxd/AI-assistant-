@@ -43,26 +43,28 @@ while True:
             func_args = json.loads(tool_call.function.arguments or "{}")
 
             fn = FUNCTION_NAME_TO_FUNCTION_MAP.get(func_name)
-            result = fn(**func_args)
+            if fn is None:
+                result = f"Function {func_name} not found"
+            else:
+                result = fn(**func_args)
 
             messages.append({
                 "role": "tool",
-                "tool_id": tool_call.tool_id,
+                "tool_call_id": tool_call.id,
                 "content": str(result)
                 })
 
-    #2nd call to llm api
-    client.chat.completions.create(
-        model=os.getenv("MODEL"),
-        messages=messages,
-        tools=TOOLS,
-    )
+        #2nd call to llm api
+        response = client.chat.completions.create(
+            model=os.getenv("MODEL"),
+            messages=messages,
+            tools=TOOLS,
+        )
 
-    msg = response.choices[0].message
+        msg = response.choices[0].message
 
-messages.append({"role": "assistant", "content": msg.content})
-
-print("Assistant:", response.choices[0].message.content)
+    messages.append({"role": "assistant", "content": msg.content or ""})
+    print("Assistant:", msg.content or "")
 #print("role:", response.choices[0].message.role)
 
 

@@ -15,7 +15,8 @@ def get_city_weather(city: str = "Bangalore"):
     """
 
     url = f"https://wttr.in/{city}?format=3"
-    response = requests.get(url)
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
     return response.text
 
 

@@ -17,10 +17,10 @@ messages = [
     {
         "role": "system",
         "content": (
-            "Act like a humble assistant"
-            "Answer general questions, and if you don't know the answer, say 'I don't know'."
-            "Use a tool ONLY when the user asks for current time, the weather, or their city"
-            "Keep answer under 60 words"
+            "Act like a humble assistant. "
+            "Answer general questions, and if you don't know the answer, say 'I don't know'. "
+            "Use a tool ONLY when the user asks for current time, the weather, or their city. "
+            "Keep answers under 60 words."
 
         )
     }
@@ -55,21 +55,22 @@ while True:
         for tool_call in msg.tool_calls:
 
             func_name = tool_call.function.name
-            func_args = json.loads(
-                tool_call.function.arguments or "{}"
-            )
-
             print(f"Calling tool: {func_name}")
 
             fn = FUNCTION_NAME_TO_FUNCTION_MAP.get(func_name)
 
-            if fn is None:
-                result = f"Function {func_name} not found"
-            else:
-                try:
+            try:
+                func_args = json.loads(
+                    tool_call.function.arguments or "{}"
+                )
+                if fn is None:
+                    result = f"Function {func_name} not found"
+                else:
                     result = fn(**func_args)
-                except Exception as e:
-                    result = f"Tool error: {str(e)}"
+            except json.JSONDecodeError as e:
+                result = f"Tool error: invalid JSON arguments ({e.msg})"
+            except Exception as e:
+                result = f"Tool error: {str(e)}"
 
             messages.append({
                 "role": "tool",
@@ -92,4 +93,4 @@ while True:
         "content": msg.content or ""
     })
 
-    print("Assistant:", msg.content)
+    print("Assistant:", msg.content or "")

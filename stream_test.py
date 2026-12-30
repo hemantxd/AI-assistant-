@@ -43,4 +43,3 @@ for chunk in stream:
         full_response += piece
 
 print("\n\nFull response:", full_response)  # Print the complete response after streaming is done
-print(full_response)  # I will send this to LLM for history.
