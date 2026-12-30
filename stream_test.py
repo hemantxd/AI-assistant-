@@ -29,6 +29,9 @@ full_response = ""
 # Iterate over each chunk as the model generates the response
 for chunk in stream:
 
+    if not chunk.choices:
+        continue  # Skip chunks that don't contain any choices
+    
     # Extract the newly generated text from the current chunk
     piece = chunk.choices[0].delta.content
 
